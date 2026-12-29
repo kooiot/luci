@@ -648,7 +648,7 @@ const CBIMap = CBIAbstractElement.extend(/** @lends LuCI.form.Map.prototype */ {
 						E('p', {}, [ _('An error occurred while saving the form:') ]),
 						E('p', {}, [ E('em', { 'style': 'white-space:pre-wrap' }, [ e.message ]) ]),
 						E('div', { 'class': 'right' }, [
-							E('button', { 'class': 'cbi-button', 'click': ui.hideModal }, [ _('Dismiss') ])
+							E('button', { 'class': 'cbi-button', 'data-modal-cancel': true, 'click': ui.hideModal }, [ _('Dismiss') ])
 						])
 					]);
 				}
@@ -2796,14 +2796,16 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
 	 * @private
 	 * @param {string} section_id
 	 * @param {boolean} put_next
+	 * @param {Event} ev
 	 * @param {string} name
 	 * @returns {null}
 	 */
 	handleClone(section_id, put_next, ev, name) {
 		let config_name = this.uciconfig || this.map.config;
 
-		this.map.data.clone(config_name, this.sectiontype, section_id, put_next, name);
-		return this.map.save(null, true);
+		return this.map.save(() => {
+			this.map.data.clone(config_name, this.sectiontype, section_id, put_next, name);
+		}, true);
 	},
 
 	/**
@@ -3857,7 +3859,12 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
 		const stackedMap = activeMap && (activeMap.parent !== parent || activeMap.section !== section_id);
 
 		return (stackedMap ? activeMap.save(null, true) : Promise.resolve()).then(L.bind(() => {
+			const old_id = section_id;
+
 			section_id = sref['.name'];
+
+			if (stackedMap && activeMap.addedSection === old_id)
+				activeMap.addedSection = section_id;
 
 			let m;
 
@@ -3931,6 +3938,7 @@ const CBITableSection = CBITypedSection.extend(/** @lends LuCI.form.TableSection
 						E('div', { 'class': 'button-row' }, [
 							E('button', {
 								'class': 'btn cbi-button',
+								'data-modal-cancel': true,
 								'click': ui.createHandlerFn(this, 'handleModalCancel', m)
 							}, [ _('Dismiss') ]), ' ',
 							E('button', {

@@ -3,13 +3,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: zh_Hant\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Last-Translator: 加尼瑪空格把變數都破壞了！ "
-"<roc_fe@users.noreply.hosted.weblate.org>\n"
+"Last-Translator: TCP <tcp@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/openwrt/luciapplicationslorawan-basicstation/zh_Hant/>\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"PO-Revision-Date: 2026-11-08 07:34+0000\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"PO-Revision-Date: 2026-12-22 09:08+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:17
 #: applications/luci-app-lorawan-basicstation/root/usr/share/luci/menu.d/luci-app-lorawan-basicstation.json:23
@@ -22,7 +21,7 @@ msgstr "天線增益"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:39
 msgid "Antenna gain in dBi"
-msgstr ""
+msgstr "天線增益 (以 dBi 為單位)"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:50
 msgid "Authentication"
@@ -50,7 +49,7 @@ msgstr "CUPS"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:45
 msgid "Click save and apply to generate station ID"
-msgstr ""
+msgstr "點擊儲存並套用以產生站點 ID"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:120
 msgid "Clock source"
@@ -58,23 +57,23 @@ msgstr "時鐘來源"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:60
 msgid "Coeff A"
-msgstr ""
+msgstr "係數 A"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:63
 msgid "Coeff B"
-msgstr ""
+msgstr "係數 B"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:66
 msgid "Coeff C"
-msgstr ""
+msgstr "係數 C"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:69
 msgid "Coeff D"
-msgstr ""
+msgstr "係數 D"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:72
 msgid "Coeff E"
-msgstr ""
+msgstr "係數 E"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:101
 msgid "Communication interface"
@@ -82,15 +81,15 @@ msgstr "通訊介面"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:52
 msgid "Credentials"
-msgstr ""
+msgstr "憑證"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:53
 msgid "Credentials for LNS (TC) or CUPS (CUPS)"
-msgstr ""
+msgstr "LNS (TC) 或 CUPS (CUPS) 用的憑證"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:102
 msgid "Currently only USB devices are supported"
-msgstr ""
+msgstr "目前僅支援 USB 裝置"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:106
 msgid "Device path"
@@ -110,7 +109,7 @@ msgstr "頻率"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:35
 msgid "Frequency in Hz"
-msgstr ""
+msgstr "頻率 (以 Hz 為單位)"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:20
 #: applications/luci-app-lorawan-basicstation/root/usr/share/luci/menu.d/luci-app-lorawan-basicstation.json:14
@@ -148,7 +147,7 @@ msgstr "紀錄"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:159
 msgid "Maximum size of log file in MB"
-msgstr ""
+msgstr "最大紀錄檔案大小 (以 MB 為單位)"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:60
 msgid "No Authentication"
@@ -156,7 +155,7 @@ msgstr "無認證"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/general.js:168
 msgid "Number of old log files to be kept"
-msgstr ""
+msgstr "要保留的舊紀錄檔案數量"
 
 #: applications/luci-app-lorawan-basicstation/htdocs/luci-static/resources/view/lorawan-basicstation/advanced.js:85
 msgid "PA Enable"

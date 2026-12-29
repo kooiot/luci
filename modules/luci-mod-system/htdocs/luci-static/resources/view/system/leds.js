@@ -11,6 +11,20 @@ const callLeds = rpc.declare({
 	expect: { '': {} }
 });
 
+const colorLabels = {
+	red: _('Red'),
+	green: _('Green'),
+	blue: _('Blue'),
+	yellow: _('Yellow'),
+	amber: _('Amber'),
+	white: _('White'),
+	purple: _('Purple'),
+	violet: _('Violet'),
+	pink: _('Pink'),
+	ir: _('Infrared'),
+	uv: _('Ultraviolet')
+};
+
 return view.extend({
 	load() {
 		return Promise.all([
@@ -95,8 +109,76 @@ return view.extend({
 		};
 
 		s.addModalOptions = function(s) {
+			for (let name in leds) {
+				const idx = leds[name].multi_index;
+				if (!Array.isArray(idx) || !idx.length)
+					continue;
+
+				const max = leds[name].max_brightness || 1;
+				const o = s.option(form.ListValue, '_color_' + name.replace(/[^a-zA-Z0-9_]/g, '_'), _('Color'));
+				o.depends('sysfs', name);
+				o.rmempty = true;
+				o.value('', _('-- default --'));
+
+				for (let color of idx)
+					o.value(color, colorLabels[color] || color);
+
+				o.cfgvalue = function(section_id) {
+					for (let color of idx) {
+						const v = uci.get('system', section_id, 'color_' + color);
+						if (v != null && +v > 0)
+							return color;
+					}
+					return '';
+				};
+
+				o.write = function(section_id, value) {
+					for (let color of idx) {
+						if (color === value)
+							uci.set('system', section_id, 'color_' + color, String(max));
+						else
+							uci.unset('system', section_id, 'color_' + color);
+					}
+				};
+
+				o.remove = function(section_id) {
+					const sysfs = this.section.formvalue(section_id, 'sysfs');
+					const activeIdx = (sysfs && sysfs !== name && leds[sysfs] && Array.isArray(leds[sysfs].multi_index))
+						? leds[sysfs].multi_index : [];
+
+					for (let color of idx) {
+						if (!activeIdx.includes(color))
+							uci.unset('system', section_id, 'color_' + color);
+					}
+				};
+			}
+
 			for (let plugin of plugins) {
 				plugin.form.addFormOptions(s);
+			}
+
+			/* conditions under which the LED init script applies brightness */
+			const brightness_depends = [
+				{ trigger: 'none', default: '1' }
+			];
+
+			const led_names = Object.keys(leds).sort();
+			for (let i = 0; i < led_names.length; i++) {
+				const max = leds[led_names[i]].max_brightness;
+
+				/* only offer brightness for LEDs supporting more than on/off */
+				if (!(max > 1))
+					continue;
+
+				const o = s.option(form.Value, '_brightness_%d'.format(i), _('Brightness'),
+					_('Leave empty to use the maximum brightness supported by the LED.'));
+				o.ucioption = 'brightness';
+				o.rmempty = true;
+				o.modalonly = true;
+				o.datatype = 'range(1,%d)'.format(max);
+				o.placeholder = max;
+				for (let dep of brightness_depends)
+					o.depends(Object.assign({ sysfs: led_names[i] }, dep));
 			}
 
 			const opts = s.getOption();

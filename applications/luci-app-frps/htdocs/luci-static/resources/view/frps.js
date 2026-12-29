@@ -3,6 +3,7 @@
 'require form';
 'require rpc';
 'require tools.widgets as widgets';
+'require poll';
 
 /*
  * Important:
@@ -99,6 +100,16 @@
  */
 
 const startupConf = [
+	[form.Flag, 'enabled', _('Enable service'), null,
+	{
+		enabled: '1',
+		disabled: '0',
+		default: '0',
+		rmempty: false,
+		retain: true,
+		remove: writeFlagDisabled
+	}],
+
 	[form.Flag, 'stdout', _('Log stdout'), null,
 	{
 		enabled: '1',
@@ -520,7 +531,15 @@ const commonTransportConf = [
 const commonTlsQuicConf = [
 	[form.Flag, 'tls_force', _('Force TLS'),
 	_('Only accept TLS-encrypted frpc connections.'),
-	{ datatype: 'bool', default: 'false' }],
+	{
+		enabled: 'true',
+		disabled: 'false',
+		default: 'false',
+		optional: false,
+		rmempty: false,
+		retain: true,
+		remove: writeFlagDisabled
+	}],
 
 	[form.Value, 'tls_cert_file', _('TLS certificate path'),
 	_('Path to the TLS certificate file.'),
@@ -955,7 +974,7 @@ return view.extend({
 		s = m.section(form.NamedSection, '_status');
 		s.anonymous = true;
 		s.render = function (section_id) {
-			L.Poll.add(function () {
+			poll.add(function () {
 				return L.resolveDefault(getServiceStatus()).then(function (res) {
 					const view = document.getElementById('service_status');
 

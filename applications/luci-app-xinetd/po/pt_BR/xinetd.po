@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"PO-Revision-Date: 2026-09-29 13:09+0000\n"
-"Last-Translator: Pavel Borecki <pavel.borecki@gmail.com>\n"
+"PO-Revision-Date: 2026-12-27 14:33+0000\n"
+"Last-Translator: Marcus Gama <marcus.gama@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/"
 "openwrt/luciapplicationsxinetd/pt_BR/>\n"
 "Language: pt_BR\n"
@@ -10,7 +10,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:73
 msgid "Access Control"
@@ -161,7 +161,7 @@ msgstr "Porta"
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:44
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:147
 msgid "Protocol"
-msgstr ""
+msgstr "Protocolo"
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:62
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:171
@@ -188,7 +188,7 @@ msgstr ""
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:53
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:177
 msgid "Server"
-msgstr ""
+msgstr "Servidor"
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:215
 msgid "Server PID"
@@ -326,7 +326,7 @@ msgstr ""
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:58
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:67
 msgid "no"
-msgstr ""
+msgstr "não"
 
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:159
 msgid "sequential datagram transmission service"
@@ -339,4 +339,4 @@ msgstr ""
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:58
 #: applications/luci-app-xinetd/htdocs/luci-static/resources/view/xinetd/xinetd.js:67
 msgid "yes"
-msgstr ""
+msgstr "sim"

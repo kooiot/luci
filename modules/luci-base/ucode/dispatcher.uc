@@ -471,10 +471,11 @@ function ctx_append(ctx, name, node) {
 
 function session_retrieve(sid, allowed_users) {
 	let sdat = ubus.call("session", "get", { ubus_rpc_session: sid });
-	let sacl = ubus.call("session", "access", { ubus_rpc_session: sid });
 
 	if (type(sdat?.values?.token) == 'string' &&
 	    (!length(allowed_users) || sdat?.values?.username in allowed_users)) {
+		let sacl = ubus.call("session", "access", { ubus_rpc_session: sid });
+
 		// uci:set_session_id(sid)
 		return {
 			sid,
@@ -530,14 +531,43 @@ function set_auth_required_plugins(session, plugin_ids) {
 	});
 }
 
+// Cookies set for different paths can share a name and the request does not
+// tell the paths, so return all of them. The limit keeps a request from
+// causing many ubus calls.
+function session_cookies(name) {
+	let sids = [];
+
+	for (let cookie in split(http.getenv('HTTP_COOKIE') ?? '', ';')) {
+		// rpcd generates session IDs as 32 lowercase hex digits
+		// (see rpc_random() and RPC_SID_LEN). If the format changes,
+		// the pattern below must be updated accordingly.
+		let m = match(trim(cookie), /^([^=]+)="?([0-9a-f]{32})"?$/);
+
+		if (m?.[1] == name && !(m[2] in sids))
+			push(sids, m[2]);
+
+		if (length(sids) == 4)
+			break;
+	}
+
+	return sids;
+}
+
 function check_authentication(method) {
 	let m = match(method, /^([[:alpha:]]+):(.+)$/);
 	let sid;
 
 	switch (m?.[1]) {
 	case 'cookie':
-		sid = http.getcookie(m[2]);
-		break;
+		// use the first valid session, in the order sent by the browser
+		for (let value in session_cookies(m[2])) {
+			let session = session_retrieve(value);
+
+			if (session)
+				return session;
+		}
+
+		return null;
 
 	case 'param':
 		sid = http.formvalue(m[2]);
@@ -612,6 +642,9 @@ function resolve_firstchild(node, session, login_allowed, ctx) {
 							candidate = child;
 							candidate_ctx = child_ctx;
 						}
+						else if (child_ctx.acl_denied) {
+							ctx.acl_denied = true;
+						}
 					}
 				}
 				else if (!child.firstchild_ineligible) {
@@ -621,6 +654,14 @@ function resolve_firstchild(node, session, login_allowed, ctx) {
 					}
 				}
 			}
+		}
+		else if (session && child.title && !child.firstchild_ineligible) {
+			/*
+			 * Remember that a page exists but is not accessible for
+			 * the logged in user, to tell this apart from a missing
+			 * page.
+			 */
+			ctx.acl_denied = true;
 		}
 	}
 
@@ -642,8 +683,10 @@ function resolve_page(tree, request_path) {
 	for (let i, s in request_path) {
 		node = node.children?.[s];
 
-		if (!node?.satisfied)
+		if (!node?.satisfied) {
+			node = null;
 			break;
+		}
 
 		ctx_append(ctx, s, node);
 
@@ -876,6 +919,12 @@ function run_action(request_path, lang, tree, resolved, action) {
 			break;
 		}
 
+		if (resolved.ctx.acl_denied) {
+			http.status(403, 'Forbidden');
+			runtime.render('error403', {});
+			break;
+		}
+
 		/* fall through */
 
 	case 'none':
@@ -1046,7 +1095,14 @@ dispatch = function(_http, path) {
 				/* http.header('Set-Cookie', `${cookie_name}=${session.sid}; path=${build_url()}; SameSite=strict; HttpOnly${cookie_secure}`); */
 				http.setcookie(`${cookie_name}=${session.sid}; path=${build_url()}; SameSite=strict; HttpOnly${cookie_secure}`);
 				http.setcookie(`sysuser=${session.data?.username}; path=${build_url()}; SameSite=strict${cookie_secure}`);
-				http.redirect(build_url(...(length(resolved.ctx.request_path) ? resolved.ctx.request_path : resolved.ctx.path)));
+
+				/*
+				 * Redirect to the requested path only. Without a path the
+				 * firstchild resolution above ran without a session and
+				 * did not check the ACLs, so let the next request resolve
+				 * the start page for the logged in user.
+				 */
+				http.redirect(build_url(...resolved.ctx.request_path));
 
 				return;
 			}

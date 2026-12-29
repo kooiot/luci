@@ -132,7 +132,7 @@ function render_radio_status(radioDev, wifiNets) {
 	});
 
 	if (radioDev.isUp())
-		L.itemlist(node.lastElementChild, [
+		ui.itemlist(node.lastElementChild, [
 			_('Channel'), `${channel || '?'} (${frequency || '?'} ${_('GHz')})`,
 			_('Bitrate'), `${bitrate || '?'} ${_('Mbit/s')}`
 		], ' | ');
@@ -160,7 +160,7 @@ function render_network_status(radioNet) {
 	else if (!is_assoc)
 		status_text = E('em', disabled ? _('Wireless is disabled') : _('Wireless is not associated'));
 
-	return L.itemlist(E('div'), [
+	return ui.itemlist(E('div'), [
 		is_mesh ? _('Mesh ID') : _('SSID'), (is_mesh ? radioNet.getMeshID() : radioNet.getSSID()) ?? '?',
 		_('Mode'),       mode,
 		_('BSSID'),      (!changecount && is_assoc) ? bssid : null,
@@ -186,7 +186,7 @@ function render_modal_status(node, radioNet) {
 		disabled ? -1 : radioNet.getSignalPercent(),
 		radioNet.getSignal(), noise, true, radioNet.getMode()));
 
-	L.itemlist(node.lastElementChild, [
+	ui.itemlist(node.lastElementChild, [
 		_('Mode'),       mode,
 		_('SSID'),       radioNet.getSSID() ?? '?',
 		_('BSSID'),      is_assoc ? bssid : null,
@@ -207,6 +207,10 @@ function render_modal_status(node, radioNet) {
 
 function format_wifirate(rate) {
 	let s = `${rate.rate / 1000}\xa0${_('Mbit/s')}, ${rate.mhz}\xa0${_('MHz')}`;
+	const generation = network.formatWifiRateGeneration(rate);
+
+	if (generation)
+		s += ', ' + generation;
 
 	if (rate?.ht || rate?.vht) s += [
 		rate?.vht && `, VHT-MCS\xa0${rate?.mcs}`,
@@ -225,8 +229,7 @@ function format_wifirate(rate) {
 	if (rate?.eht) s += [
 		`, EHT-MCS\xa0${rate?.mcs}`,
 		rate?.nss    && `, EHT-NSS\xa0${rate?.nss}`,
-		rate?.eht_gi  && `, EHT-GI\xa0${rate?.eht_gi}`,
-		rate?.eht_dcm && `, EHT-DCM\xa0${rate?.eht_dcm}`
+		rate?.eht_gi && `, EHT-GI\xa0${rate?.eht_gi}`
 	].filter(Boolean).join('');
 
 	return s;
@@ -295,6 +298,36 @@ function add_dependency_permutations(o, deps) {
 	res.forEach(dep => o.depends(dep));
 }
 
+// Default of the management frame protection: the one wifi-scripts use without
+// ieee80211w, i.e. required for SAE, OWE and WPA3-EAP, optional for the mixed
+// modes and, on an EHT (Wi-Fi 7) radio, for the WPA2 modes of an access point,
+// which need it for beacon protection there, disabled otherwise. Like
+// eht_compat_default(), read htmode from the radio's frequency/width widget, so
+// that the default follows a change made in the same modal.
+function ieee80211w_default(section_id) {
+	const dev = uci.get('wireless', section_id, 'device');
+	let htmode = dev ? uci.get('wireless', dev, 'htmode') : null;
+
+	const freq = dev ? this.map.lookupOption('_freq', dev) : null;
+	if (freq)
+		htmode = freq[0].formvalue(dev)?.[0] ?? htmode;
+
+	const optional = [ { encryption: 'sae-mixed' }, { encryption: 'wpa3-mixed' } ];
+
+	if (htmode && htmode.match(/^EHT/))
+		for (const mode of [ 'ap', 'ap-wds' ])
+			for (const encryption of [ 'psk2', 'psk-mixed', 'wpa2' ])
+				optional.push({ mode, encryption });
+
+	this.defaults = {
+		'2': [ { encryption: 'sae' }, { encryption: 'owe' }, { encryption: 'wpa3' } ],
+		'1': optional,
+		'0': []
+	};
+
+	return form.ListValue.prototype.updateDefaultValue.call(this, section_id);
+}
+
 // Default gcmp256/sae_ext_key like the wifi-scripts backend: on only for
 // WPA3-Personal Compatibility Mode (sae-compat) on an EHT (Wi-Fi 7) radio, off
 // otherwise. htmode is a radio property, not a wifi-iface one, so it cannot be a
@@ -317,6 +350,99 @@ function eht_compat_default(section_id) {
 		: { '0': [] };
 
 	return form.Flag.prototype.updateDefaultValue.call(this, section_id);
+}
+
+// Limit a list option to the choices accepted by allowed(), updated when key
+// changes. ui.Select only uses its choices for rendering, so the options of the
+// native <select> are changed directly, as the frequency widget does.
+// A value no longer accepted is replaced by replace(value) if that is offered,
+// with a note from hint(), or else kept for the validation to reject. It comes
+// back once it is accepted again, unless another value was picked meanwhile.
+function limit_choices(o, section_id, key, allowed, replace, hint) {
+	const sel = o.getUIElement(section_id)?.node.querySelector('select');
+
+	if (!sel || sel.limit_key === key)
+		return;
+
+	sel.all_options ??= Array.from(sel.options);
+	sel.limit_key = key;
+
+	const option = value => sel.all_options.find(opt => opt.value == value);
+	const hint_node = () => o.map.findElement('data-field', o.cbid(section_id))?.querySelector('.limit-choices-hint');
+	const prev = sel.value;
+	const orig = (sel.replaced?.[1] == prev) ? sel.replaced[0] : prev;
+	const value = [ orig, replace?.(orig), prev ].find(v => v != null && allowed(v) && option(v)) ?? orig;
+
+	dom.content(sel, sel.all_options.filter(opt => allowed(opt.value) || opt.value == value));
+	sel.value = value;
+	sel.replaced = (value != orig) ? [ orig, value ] : null;
+
+	hint_node()?.remove();
+
+	if (sel.replaced && hint)
+		o.map.findElement('data-field', o.cbid(section_id))?.querySelector('.cbi-value-field')?.appendChild(
+			E('div', { 'class': 'cbi-value-description limit-choices-hint' },
+				hint(option(orig)?.text ?? orig, option(value).text)));
+
+	/* picking another value ends the replacement: nothing is restored then */
+	if (!sel.limit_listener) {
+		sel.limit_listener = true;
+		sel.addEventListener('change', () => {
+			if (sel.replaced && sel.value != sel.replaced[1]) {
+				sel.replaced = null;
+				hint_node()?.remove();
+			}
+		});
+	}
+
+	/* setting the value fires no change event, but dependent options and the
+	 * validation have to follow, so send one that bubbles like a native one */
+	if (sel.value != prev)
+		sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+// 6 GHz allows WPA3 and OWE only
+const crypto_modes_6g = [ 'sae', 'wpa3', 'wpa3-192', 'owe' ];
+
+// The upgrades wifi-scripts apply on 6 GHz, plus the compatibility mode, which
+// shares the passphrase. Other modes, e.g. WEP, have no replacement and are
+// kept for the validation to reject.
+function crypto_mode_6g_replacement(mode) {
+	switch (mode) {
+	case 'psk':
+	case 'psk2':
+	case 'psk-mixed':
+	case 'sae-mixed':
+	case 'sae-compat':
+		return 'sae';
+
+	case 'wpa':
+	case 'wpa2':
+	case 'wpa3-mixed':
+		return 'wpa3';
+
+	case 'none':
+		return 'owe';
+
+	default:
+		return null;
+	}
+}
+
+function radio_band(section_id) {
+	const dev = uci.get('wireless', section_id, 'device');
+	const freq = dev ? this.map.lookupOption('_freq', dev) : null;
+
+	return (freq ? freq[0].formvalue(dev)?.[1] : null) ?? (dev ? uci.get('wireless', dev, 'band') : null);
+}
+
+function update_crypto_modes(section_id) {
+	const is_6g = (radio_band.call(this, section_id) == '6g');
+
+	limit_choices(this, section_id, is_6g ? '6g' : '',
+		mode => !is_6g || crypto_modes_6g.includes(mode), crypto_mode_6g_replacement,
+		(mode, replacement) => _('%s is not available on 6 GHz and has been replaced by %s.')
+			.format(mode.replace(/ \(.*\)$/, ''), replacement.replace(/ \(.*\)$/, '')));
 }
 
 // Define a class CBIWifiFrequencyValue that extends form.Value
@@ -756,8 +882,13 @@ return view.extend({
 					}),
 					E('span', [
 						` ${bss.network.getShortName()} `,
-						E('small', `(${bss.network.getIfname()})`)
-					])
+						E('small', `(${bss.network.getIfname()})`),
+						bss.security ? E('br') : null,
+						bss.security ? E('small', [
+							`${bss.security.akm} · ${bss.security.pairwise_cipher}` +
+							(bss.security.auth_alg == 'ft' ? ` · ${_('FT roam')}` : '')
+						]) : null
+					].filter(Boolean))
 				]),
 				bss.mac,
 				hint,
@@ -1329,6 +1460,12 @@ return view.extend({
 					uci.set('wireless', section_id, 'encryption', e);
 				};
 
+				o.checkDepends = function(section_id) {
+					const active = form.ListValue.prototype.checkDepends.call(this, section_id);
+					update_crypto_modes.call(this, section_id);
+					return active;
+				};
+
 				o = ss.taboption('encryption', form.ListValue, 'cipher', _('Cipher'));
 				o.depends('encryption', 'wpa');
 				o.depends('encryption', 'wpa2');
@@ -1362,8 +1499,8 @@ return view.extend({
 				};
 
 
+				// All modes are registered, update_crypto_modes() limits the choices on 6 GHz
 				const crypto_modes = [];
-				const is_6ghz = uci.get('wireless', radioNet.getWifiDeviceName(), 'band') == '6g';
 
 				if (hwtype == 'mac80211') {
 					const has_supplicant = L.hasSystemFeature('wpasupplicant');
@@ -1390,11 +1527,9 @@ return view.extend({
 					const has_sta_wep = L.hasSystemFeature('wpasupplicant', 'wep');
 
 					if (has_hostapd || has_supplicant) {
-						if (!is_6ghz) {
-							crypto_modes.push(['psk2',      'WPA2-PSK',                    35]);
-							crypto_modes.push(['psk-mixed', 'WPA-PSK/WPA2-PSK Mixed Mode', 22]);
-							crypto_modes.push(['psk',       'WPA-PSK',                     12]);
-						}
+						crypto_modes.push(['psk2',      'WPA2-PSK',                    35]);
+						crypto_modes.push(['psk-mixed', 'WPA-PSK/WPA2-PSK Mixed Mode', 22]);
+						crypto_modes.push(['psk',       'WPA-PSK',                     12]);
 					}
 					else {
 						encr.description = _('WPA-Encryption requires wpa_supplicant (for client mode) or hostapd (for AP and ad-hoc mode) to be installed.');
@@ -1402,15 +1537,14 @@ return view.extend({
 
 					if (has_ap_sae || has_sta_sae) {
 						crypto_modes.push(['sae',       'WPA3-SAE',                     31]);
-						if (!is_6ghz)
-							crypto_modes.push(['sae-mixed', 'WPA2-PSK/WPA3-SAE Mixed Mode', 30]);
+						crypto_modes.push(['sae-mixed', 'WPA2-PSK/WPA3-SAE Mixed Mode', 30]);
 					}
 
 					// WPA3-Personal Compatibility Mode uses RSN overriding, which is an AP-only feature
-					if (has_ap_sae && !is_6ghz)
+					if (has_ap_sae)
 						crypto_modes.push(['sae-compat', 'WPA2-PSK/WPA3-SAE Compatibility Mode', 30]);
 
-					if (!is_6ghz && (has_ap_wep || has_sta_wep)) {
+					if (has_ap_wep || has_sta_wep) {
 						crypto_modes.push(['wep-open',   _('WEP Open System'), 11]);
 						crypto_modes.push(['wep-shared', _('WEP Shared Key'),  10]);
 					}
@@ -1418,15 +1552,12 @@ return view.extend({
 					if (has_ap_eap || has_sta_eap) {
 						if (has_ap_eap192 || has_sta_eap192) {
 							crypto_modes.push(['wpa3', 'WPA3-EAP', 33]);
-							if (!is_6ghz)
-								crypto_modes.push(['wpa3-mixed', 'WPA2-EAP/WPA3-EAP Mixed Mode', 32]);
+							crypto_modes.push(['wpa3-mixed', 'WPA2-EAP/WPA3-EAP Mixed Mode', 32]);
 							crypto_modes.push(['wpa3-192', 'WPA3-EAP 192-bit Mode', 36]);
 						}
 
-						if (!is_6ghz) {
-							crypto_modes.push(['wpa2', 'WPA2-EAP', 34]);
-							crypto_modes.push(['wpa',  'WPA-EAP',  20]);
-						}
+						crypto_modes.push(['wpa2', 'WPA2-EAP', 34]);
+						crypto_modes.push(['wpa',  'WPA-EAP',  20]);
 					}
 
 					if (has_ap_owe || has_sta_owe) {
@@ -1494,6 +1625,9 @@ return view.extend({
 						const modetitle = modeopt.vallist[modeopt.keylist.indexOf(modeval)];
 						const enctitle = this.vallist[this.keylist.indexOf(value)];
 
+						if (radio_band.call(this, section_id) == '6g' && !crypto_modes_6g.includes(value))
+							return _('This encryption mode is not allowed on 6 GHz.');
+
 						if (value == 'none')
 							return true;
 
@@ -1511,8 +1645,7 @@ return view.extend({
 					crypto_modes.push(['wep-shared', _('WEP Shared Key'),         10]);
 				}
 
-				if (!is_6ghz)
-					crypto_modes.push(['none',       _('No Encryption'),   0]);
+				crypto_modes.push(['none',       _('No Encryption'),   0]);
 
 				crypto_modes.sort(function(a, b) { return b[2] - a[2]; });
 
@@ -2144,11 +2277,7 @@ return view.extend({
 						o.value('2', _('Required'));
 						add_dependency_permutations(o, { mode: ['ap', 'ap-wds', 'sta', 'sta-wds'], encryption: ['owe', 'psk2', 'psk-mixed', 'sae', 'sae-mixed', 'wpa2', 'wpa3', 'wpa3-mixed'] });
 
-						o.defaults = {
-							'2': [{ encryption: 'sae' }, { encryption: 'owe' }, { encryption: 'wpa3' }, { encryption: 'wpa3-mixed' }],
-							'1': [{ encryption: 'sae-mixed'}],
-							'0': []
-						};
+						o.updateDefaultValue = ieee80211w_default;
 
 						o.write = function(section_id, value) {
 							if (value != this.default)
@@ -2264,6 +2393,7 @@ return view.extend({
 					' ',
 					E('button', {
 						'class': 'btn',
+						'data-modal-cancel': true,
 						'click': L.bind(this.handleScanAbort, this)
 					}, _('Dismiss'))
 				])
@@ -2408,25 +2538,33 @@ return view.extend({
 					uci.unset('wireless', radioDev.getName(), 'disabled');
 				}
 
-				const htmodes = radioDev.getHTModes();
+				const radio = radioDev.getName();
+				const htmode = uci.get('wireless', radio, 'htmode');
+				const band = uci.get('wireless', radio, 'band');
+				const keepMode = /^(HE|EHT)/.test(htmode ?? '') &&
+					(band == null || bss.band == null || band === `${bss.band}g`);
 
-				if (bss.vht_operation && htmodes && htmodes.indexOf('VHT20') !== -1) {
-					for (let w = bss.vht_operation.channel_width; w >= 20; w /= 2) {
-						if (htmodes.indexOf('VHT'+w) !== -1) {
-							uci.set('wireless', radioDev.getName(), 'htmode', 'VHT'+w);
-							break;
+				if (!keepMode) {
+					const htmodes = radioDev.getHTModes();
+
+					if (bss.vht_operation && htmodes && htmodes.indexOf('VHT20') !== -1) {
+						for (let w = bss.vht_operation.channel_width; w >= 20; w /= 2) {
+							if (htmodes.indexOf('VHT'+w) !== -1) {
+								uci.set('wireless', radio, 'htmode', 'VHT'+w);
+								break;
+							}
 						}
 					}
-				}
-				else if (bss.ht_operation && htmodes && htmodes.indexOf('HT20') !== -1) {
-					const w = (bss.ht_operation.secondary_channel_offset == 'no secondary') ? 20 : 40;
-					uci.set('wireless', radioDev.getName(), 'htmode', 'HT'+w);
-				}
-				else {
-					uci.unset('wireless', radioDev.getName(), 'htmode');
+					else if (bss.ht_operation && htmodes && htmodes.indexOf('HT20') !== -1) {
+						const w = (bss.ht_operation.secondary_channel_offset == 'no secondary') ? 20 : 40;
+						uci.set('wireless', radio, 'htmode', 'HT'+w);
+					}
+					else {
+						uci.unset('wireless', radio, 'htmode');
+					}
 				}
 
-				uci.set('wireless', radioDev.getName(), 'channel', bss.channel);
+				uci.set('wireless', radio, 'channel', bss.channel);
 
 				section_id = next_free_sid(wifi_sections.length);
 
@@ -2657,7 +2795,7 @@ return view.extend({
 					.then(L.bind(function(hosts_radios_wifis) {
 						const tasks = [];
 
-						hosts_radios_wifis[2].forEach(hrw => tasks.push(hrw.getAssocList()) );
+						hosts_radios_wifis[2].forEach(net => tasks.push(net.getAssocListWithSecurity()));
 
 						return Promise.all(tasks).then(function(data) {
 							hosts_radios_wifis[3] = [];

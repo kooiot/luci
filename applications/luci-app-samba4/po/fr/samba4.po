@@ -3,8 +3,9 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2009-05-19 19:36+0200\n"
-"PO-Revision-Date: 2024-02-01 22:49+0000\n"
-"Last-Translator: ButterflyOfFire <boffire@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-18 13:54+0000\n"
+"Last-Translator: user18122026 <user18122026@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: French <https://hosted.weblate.org/projects/openwrt/"
 "luciapplicationssamba4/fr/>\n"
 "Language: fr\n"
@@ -12,9 +13,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.4-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:120
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:126
 msgid "Allow guests"
 msgstr "Autoriser les invités"
 
@@ -30,19 +31,19 @@ msgstr ""
 "Autorise les connexions smb (v1)/Lanman héritées, nécessaires pour les "
 "appareils plus anciens sans prise en charge smb (v2.1/3)."
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:117
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:119
 msgid "Allowed users"
 msgstr "Utilisateurs autorisés"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:151
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:158
 msgid "Apple Time-machine share"
 msgstr "Partage Apple Time-machine"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:104
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:106
 msgid "Browse-able"
 msgstr "Navigable"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:136
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:143
 msgid "Create mask"
 msgstr "Créer un masque"
 
@@ -50,7 +51,7 @@ msgstr "Créer un masque"
 msgid "Description"
 msgstr "Description"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:142
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:149
 msgid "Directory mask"
 msgstr "Masque de répertoire"
 
@@ -100,7 +101,7 @@ msgstr ""
 "Active l'extension AAPL d'Apple à l'échelle mondiale et ajoute des options "
 "de compatibilité macOS à tous les partages."
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:115
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:117
 msgid "Force Root"
 msgstr "Forcer le Root"
 
@@ -116,11 +117,11 @@ msgstr "Réglages généraux"
 msgid "Grant access to LuCI app samba4"
 msgstr "Accorder l'accès à l'application LuCI samba4"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:126
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:132
 msgid "Guests only"
 msgstr "Invités seulement"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:131
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:138
 msgid "Inherit owner"
 msgstr "Hériter du propriétaire"
 
@@ -130,7 +131,8 @@ msgstr "Interface"
 
 #: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:35
 msgid "Listen only on the given interface or, if unspecified, on lan"
-msgstr "Écoutez uniquement sur l'interface donnée ou, si non spécifié, sur LAN"
+msgstr ""
+"Écoutez uniquement sur l'interface donnée ou, si non spécifié, sur le LAN"
 
 #: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:98
 msgid "Name"
@@ -149,7 +151,7 @@ msgstr ""
 "Sur les appareils bas de gamme, les vitesses peuvent augmenter en forçant "
 "les I/O synchrones au lieu des asynchrones par défaut."
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:99
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:100
 msgid "Path"
 msgstr "Chemin"
 
@@ -161,7 +163,7 @@ msgstr ""
 "Veuillez ajouter des répertoires à partager. Chaque répertoire fait "
 "référence à un dossier sur un périphérique monté."
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:109
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:111
 msgid "Read-only"
 msgstr "Lecture seule"
 
@@ -181,11 +183,11 @@ msgstr ""
 "symboles de tuyau ('|') ne doivent pas être modifiées. Ils obtiennent leurs "
 "valeurs dans l'onglet 'Paramètres généraux'."
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:153
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:160
 msgid "Time-machine size in GB"
 msgstr "Taille en Go de la Time-machine"
 
-#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:148
+#: applications/luci-app-samba4/htdocs/luci-static/resources/view/samba4.js:155
 msgid "Vfs objects"
 msgstr "Objets Vfs"
 
